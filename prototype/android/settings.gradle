@@ -3,3 +3,24 @@ include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
 
 apply from: 'capacitor.settings.gradle'
+
+// Capacitor modules resolve their own buildscript classpaths. Apply the same
+// security floors before each project resolves AGP, including generated modules.
+gradle.beforeProject { project ->
+    def buildDeps = project.buildscript.dependencies
+    project.buildscript.configurations.classpath.withDependencies { classpath ->
+        if (classpath.any { it.group == 'com.android.tools.build' && it.name == 'gradle' }) {
+            classpath.add(buildDeps.platform('io.netty:netty-bom:4.1.142.Final'))
+        }
+    }
+    [
+        'com.android.tools.build:gradle:8.13.2',
+        'com.google.guava:guava:33.8.0-jre',
+        'org.apache.commons:commons-compress:1.28.0',
+        'org.bitbucket.b_c:jose4j:0.9.7',
+        'org.bouncycastle:bcpkix-jdk18on:1.87',
+        'org.bouncycastle:bcprov-jdk18on:1.87',
+        'org.bouncycastle:bcutil-jdk18on:1.87',
+        'org.jdom:jdom2:2.0.6.1'
+    ].each { module -> buildDeps.constraints.add('classpath', module) }
+}
